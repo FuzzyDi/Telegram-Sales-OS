@@ -1,0 +1,379 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TenantStatus { ACTIVE SUSPENDED }
+enum UserRole { OWNER OPERATOR COURIER VIEWER }
+enum AvailabilityMode { IN_STOCK PREORDER ON_REQUEST }
+enum OrderStatus { PLACED ACCEPTED PICKING NEEDS_CONFIRMATION READY OUT_FOR_DELIVERY DELIVERED COMPLETED CANCELLED EXPIRED }
+enum OrderItemStatus { OK OUT_OF_STOCK REPLACED REMOVED RETURNED_PARTIAL }
+enum DeliveryScope { LOCAL NATIONAL INTERNATIONAL }
+enum DeliveryMethod { PICKUP COURIER_OWN COURIER_3P POSTAL }
+enum ShipmentStatus { LABEL_CREATED PACKED HANDED_TO_CARRIER IN_TRANSIT DELIVERED RETURNED CANCELLED }
+enum MessagePurpose { SYSTEM MARKETING }
+
+model Tenant {
+  id         String       @id @default(cuid())
+  name       String
+  planCode   String       @default("FREE")
+  status     TenantStatus @default(ACTIVE)
+  timezone   String       @default("Asia/Tashkent")
+  currency   String       @default("UZS")
+  createdAt  DateTime     @default(now())
+
+  stores         Store[]
+  users          User[]
+  customers      Customer[]
+  products       Product[]
+  orders         Order[]
+  usageCounters  UsageCounter[]
+  messageLogs    MessageLog[]
+  loyaltyLedgers LoyaltyLedger[]
+  subscriptions  Subscription[]
+  auditLogs      AuditLog[]
+}
+
+model Store {
+  id                String   @id @default(cuid())
+  tenantId          String
+  code              String   @unique
+  name              String
+  address           String?
+  timezone          String   @default("Asia/Tashkent")
+  botTokenEncrypted String?
+  botUsername       String?
+  isActive          Boolean  @default(true)
+
+  tenant          Tenant          @relation(fields: [tenantId], references: [id])
+  offers          Offer[]
+  deliveryZones   DeliveryZone[]
+  orders          Order[]
+  shipments       Shipment[]
+  loyaltyProgram  LoyaltyProgram?
+  messageLogs     MessageLog[]
+
+  @@index([tenantId])
+}
+
+model User {
+  id           String   @id @default(cuid())
+  tenantId     String
+  email        String
+  passwordHash String
+  role         UserRole
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, email])
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tgUserId  String?
+  phone     String?
+  name      String?
+  createdAt DateTime @default(now())
+
+  tenant          Tenant          @relation(fields: [tenantId], references: [id])
+  orders          Order[]
+  loyaltyAccount  LoyaltyAccount?
+  loyaltyLedgers  LoyaltyLedger[]
+
+  @@unique([tenantId, tgUserId])
+}
+
+model Product {
+  id          String  @id @default(cuid())
+  tenantId    String
+  title       String
+  description String?
+  category    String?
+  mediaJson   Json?
+  isActive    Boolean @default(true)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  skus   SKU[]
+
+  @@index([tenantId])
+}
+
+model SKU {
+  id                 String  @id @default(cuid())
+  productId          String
+  skuCode            String  @unique
+  barcode            String?
+  attrsJson          Json?
+  weightGrams        Int?
+  isActive           Boolean @default(true)
+
+  product    Product    @relation(fields: [productId], references: [id])
+  offers     Offer[]
+  orderItems OrderItem[]
+}
+
+model Offer {
+  id               String           @id @default(cuid())
+  storeId          String
+  skuId            String
+  priceAmount      Int
+  currency         String           @default("UZS")
+  availabilityMode AvailabilityMode
+  stockQty         Int?
+  isActive         Boolean          @default(true)
+
+  store Store @relation(fields: [storeId], references: [id])
+  sku   SKU   @relation(fields: [skuId], references: [id])
+
+  @@index([storeId])
+}
+
+model Order {
+  id                  String        @id @default(cuid())
+  tenantId            String
+  storeId             String
+  customerId          String
+  status              OrderStatus   @default(PLACED)
+  fulfillmentScope    DeliveryScope
+  fulfillmentMethod   DeliveryMethod
+  itemsSum            Int
+  deliveryFee         Int @default(0)
+  tryonFee            Int @default(0)
+  discountSum         Int @default(0)
+  loyaltyRedeemAmount Int @default(0)
+  finalSum            Int
+  comment             String?
+  contactPhone        String?
+  contactName         String?
+  deliveryAddressJson Json?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant    Tenant      @relation(fields: [tenantId], references: [id])
+  store     Store       @relation(fields: [storeId], references: [id])
+  customer  Customer    @relation(fields: [customerId], references: [id])
+  items     OrderItem[]
+  events    OrderEvent[]
+  shipment  Shipment?
+
+  @@index([tenantId, storeId, status])
+}
+
+model OrderItem {
+  id                String          @id @default(cuid())
+  orderId           String
+  skuId             String
+  titleSnapshot     String
+  attrsSnapshotJson Json?
+  unitPriceSnapshot Int
+  qtyOrdered        Int
+  qtyConfirmed      Int @default(0)
+  qtyReturned       Int @default(0)
+  itemStatus        OrderItemStatus @default(OK)
+
+  order Order @relation(fields: [orderId], references: [id])
+  sku   SKU   @relation(fields: [skuId], references: [id])
+
+  @@index([orderId])
+}
+
+model OrderEvent {
+  id          String   @id @default(cuid())
+  orderId     String
+  type        String
+  payloadJson Json?
+  actorUserId String?
+  createdAt   DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@index([orderId, createdAt])
+}
+
+model DeliveryZone {
+  id        String  @id @default(cuid())
+  storeId   String
+  name      String
+  feeAmount Int
+  etaMin    Int
+  etaMax    Int
+  isActive  Boolean @default(true)
+
+  store Store @relation(fields: [storeId], references: [id])
+}
+
+model Shipment {
+  id             String         @id @default(cuid())
+  orderId        String         @unique
+  storeId        String
+  scope          DeliveryScope
+  method         DeliveryMethod @default(POSTAL)
+  carrierName    String?
+  trackingNumber String?
+  trackingUrl    String?
+  weightGrams    Int?
+  declaredValue  Int?
+  feeAmount      Int?
+  status         ShipmentStatus @default(LABEL_CREATED)
+  metaJson       Json?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  order   Order   @relation(fields: [orderId], references: [id])
+  store   Store   @relation(fields: [storeId], references: [id])
+  customs CustomsDeclaration?
+}
+
+model CustomsDeclaration {
+  id                  String  @id @default(cuid())
+  shipmentId          String  @unique
+  contentsType        String
+  contentsDescription String
+  totalValue          Int
+  currency            String @default("UZS")
+
+  shipment Shipment      @relation(fields: [shipmentId], references: [id])
+  items    CustomsItem[]
+}
+
+model CustomsItem {
+  id             String @id @default(cuid())
+  declarationId  String
+  description    String
+  qty            Int
+  weightGrams    Int
+  value          Int
+  currency       String @default("UZS")
+  originCountry  String
+  hsCodeNullable String?
+
+  declaration CustomsDeclaration @relation(fields: [declarationId], references: [id])
+}
+
+model Payment {
+  id                String   @id @default(cuid())
+  orderId           String
+  provider          String
+  providerPaymentId String
+  status            String
+  amount            Int
+  currency          String @default("UZS")
+  metaJson          Json?
+  createdAt         DateTime @default(now())
+
+  @@unique([provider, providerPaymentId])
+  @@index([orderId])
+}
+
+model LoyaltyProgram {
+  id                String  @id @default(cuid())
+  storeId            String @unique
+  enabled           Boolean @default(false)
+  earnRate          Int     @default(10)
+  minOrderAmount    Int?
+  redeemEnabled     Boolean @default(true)
+  redeemRate        Int     @default(1)
+  redeemMaxPercent  Int     @default(20)
+  updatedAt         DateTime @updatedAt
+
+  store Store @relation(fields: [storeId], references: [id])
+}
+
+model LoyaltyAccount {
+  id                 String   @id @default(cuid())
+  tenantId           String
+  customerId         String   @unique
+  pointsBalanceCached Int     @default(0)
+  updatedAt          DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id])
+}
+
+model LoyaltyLedger {
+  id          String   @id @default(cuid())
+  tenantId    String
+  customerId  String
+  storeId     String
+  orderId     String?
+  type        String
+  pointsDelta Int
+  reason      String
+  metaJson    Json?
+  createdAt   DateTime @default(now())
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+  customer Customer @relation(fields: [customerId], references: [id])
+
+  @@index([tenantId, customerId, createdAt])
+}
+
+model UsageCounter {
+  id           String @id @default(cuid())
+  tenantId     String
+  periodYyyymm String
+  metricCode   String
+  value        Int @default(0)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, periodYyyymm, metricCode])
+}
+
+model MessageLog {
+  id           String         @id @default(cuid())
+  tenantId     String
+  storeId      String
+  customerId   String?
+  orderId      String?
+  purpose      MessagePurpose
+  templateCode String
+  metaJson     Json?
+  createdAt    DateTime       @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  store  Store  @relation(fields: [storeId], references: [id])
+}
+
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  tenantId   String
+  actorUserId String?
+  action     String
+  entityType String
+  entityId   String
+  payloadJson Json?
+  createdAt  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, createdAt])
+}
+
+model Plan {
+  planCode String @id
+  name     String
+  features Json
+  limits   Json
+}
+
+model Subscription {
+  id         String   @id @default(cuid())
+  tenantId   String
+  planCode   String
+  status     String
+  startAt    DateTime
+  endAt      DateTime?
+  trialEndAt DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+}

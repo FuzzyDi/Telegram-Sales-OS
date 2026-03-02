@@ -8,6 +8,7 @@ import { catalogRoutes } from './routes/catalog';
 import { orderRoutes } from './routes/orders';
 import { billingRoutes } from './routes/billing';
 import { reportsRoutes } from './routes/reports';
+import { coreRoutes } from './routes/core';
 
 const app = Fastify({ logger: true });
 
@@ -29,6 +30,7 @@ app.decorate('authenticate', async (req: any, reply: any) => {
 });
 
 app.register(authRoutes);
+app.register(coreRoutes);
 app.register(catalogRoutes);
 app.register(orderRoutes);
 app.register(billingRoutes);

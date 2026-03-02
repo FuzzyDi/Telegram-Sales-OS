@@ -35,6 +35,7 @@ model Tenant {
   messageLogs    MessageLog[]
   loyaltyLedgers LoyaltyLedger[]
   subscriptions  Subscription[]
+  auditLogs      AuditLog[]
 }
 
 model Store {
@@ -338,6 +339,22 @@ model MessageLog {
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
   store  Store  @relation(fields: [storeId], references: [id])
+}
+
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  tenantId   String
+  actorUserId String?
+  action     String
+  entityType String
+  entityId   String
+  payloadJson Json?
+  createdAt  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, createdAt])
 }
 
 model Plan {

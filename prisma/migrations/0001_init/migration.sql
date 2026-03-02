@@ -251,6 +251,19 @@ CREATE TABLE "MessageLog" (
   "createdAt" TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
+
+CREATE TABLE "AuditLog" (
+  "id" TEXT PRIMARY KEY,
+  "tenantId" TEXT NOT NULL REFERENCES "Tenant"("id") ON DELETE CASCADE,
+  "actorUserId" TEXT,
+  "action" TEXT NOT NULL,
+  "entityType" TEXT NOT NULL,
+  "entityId" TEXT NOT NULL,
+  "payloadJson" JSONB,
+  "createdAt" TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX "AuditLog_tenantId_createdAt_idx" ON "AuditLog"("tenantId","createdAt");
+
 CREATE TABLE "Plan" (
   "planCode" TEXT PRIMARY KEY,
   "name" TEXT NOT NULL,

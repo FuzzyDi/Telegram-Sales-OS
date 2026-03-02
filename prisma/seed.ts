@@ -58,6 +58,10 @@ async function main() {
   await prisma.loyaltyLedger.create({
     data: { tenantId: tenant.id, customerId: customer.id, storeId: store.id, type: 'ADJUST', pointsDelta: 5000, reason: 'seed bonus' }
   });
+
+  await prisma.auditLog.create({
+    data: { tenantId: tenant.id, action: 'SEED_INIT', entityType: 'Seed', entityId: tenant.id, payloadJson: { by: 'prisma/seed.ts' } }
+  });
 }
 
 main().finally(() => prisma.$disconnect());

@@ -34,3 +34,12 @@ curl -X POST http://localhost:3000/orders/<order-id>/mark-ready -H "authorizatio
 ```bash
 curl -X GET "http://localhost:3000/billing/usage?tenantId=demo_tenant&period=202603" -H "authorization: Bearer $TOKEN"
 ```
+
+
+## 5) Core SaaS CRUD
+```bash
+curl -X POST http://localhost:3000/tenants -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"name":"New Tenant","planCode":"START"}'
+curl -X POST http://localhost:3000/stores -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"tenantId":"demo_tenant","code":"BR1","name":"Branch 1"}'
+curl -X POST http://localhost:3000/users -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"tenantId":"demo_tenant","email":"op@demo.uz","password":"secret123","role":"OPERATOR"}'
+curl -X GET "http://localhost:3000/audit-logs?tenantId=demo_tenant" -H "authorization: Bearer $TOKEN"
+```

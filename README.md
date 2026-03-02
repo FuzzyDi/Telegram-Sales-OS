@@ -5,6 +5,7 @@ Production-oriented SaaS baseline for Uzbekistan market.
 ## What is implemented now
 - Multi-tenant domain model with explicit entities for catalog, offers, orders, order events, shipment/customs, loyalty, usage counters, subscriptions and message logs.
 - Working API handlers for:
+  - core SaaS CRUD (`/tenants`, `/stores`, `/users`) + `/audit-logs`
   - auth (`/auth/login`, `/me`)
   - catalog import and product CRUD
   - order creation + status transitions with transition guard and append-only `OrderEvent`

@@ -1,6 +1,7 @@
 import { DeliveryMethod, DeliveryScope, OrderStatus, Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { canTransition } from './status-machine';
+import { assertCanCreateOrder, incrementUsage } from './plan-limits';
 
 export async function createOrder(input: {
   tenantId: string;
@@ -12,6 +13,9 @@ export async function createOrder(input: {
   deliveryFee?: number;
   loyaltyRedeemAmount?: number;
 }) {
+  const period = new Date().toISOString().slice(0, 7).replace('-', '');
+  await assertCanCreateOrder(input.tenantId, period);
+
   const itemsSum = input.items.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
   const finalSum = itemsSum + (input.deliveryFee ?? 0) - (input.loyaltyRedeemAmount ?? 0);
 
@@ -40,6 +44,7 @@ export async function createOrder(input: {
     include: { items: true }
   });
 
+  await incrementUsage(input.tenantId, period, 'orders_created', 1);
   return order;
 }
 

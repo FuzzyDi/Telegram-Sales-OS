@@ -29,8 +29,12 @@ export async function orderRoutes(app: FastifyInstance) {
       items: z.array(z.object({ skuId: z.string(), title: z.string(), unitPrice: z.number().int(), qty: z.number().int().positive() })).min(1)
     }).parse(req.body);
 
-    const order = await createOrder(body);
-    return reply.code(201).send(order);
+    try {
+      const order = await createOrder(body);
+      return reply.code(201).send(order);
+    } catch (error: any) {
+      return reply.badRequest(error.message);
+    }
   });
 
   app.get('/orders/:id', { preHandler: [app.authenticate] }, async (req, reply) => {

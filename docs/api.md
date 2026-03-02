@@ -42,4 +42,7 @@ curl -X POST http://localhost:3000/tenants -H "authorization: Bearer $TOKEN" -H 
 curl -X POST http://localhost:3000/stores -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"tenantId":"demo_tenant","code":"BR1","name":"Branch 1"}'
 curl -X POST http://localhost:3000/users -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"tenantId":"demo_tenant","email":"op@demo.uz","password":"secret123","role":"OPERATOR"}'
 curl -X GET "http://localhost:3000/audit-logs?tenantId=demo_tenant" -H "authorization: Bearer $TOKEN"
+
+curl -X PUT http://localhost:3000/stores/<store-id> -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"name":"Branch 1 Updated"}'
+curl -X DELETE http://localhost:3000/users/<user-id> -H "authorization: Bearer $TOKEN"
 ```

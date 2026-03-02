@@ -2,12 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma';
 
-const planLimits: Record<string, Record<string, number>> = {
-  FREE: { stores_count: 1, staff_count: 1, offers_active_count: 10, orders_created: 30, messages_marketing_sent: 200, messages_system_sent: 800 },
-  START: { stores_count: 1, staff_count: 3, offers_active_count: 300, orders_created: 300, messages_marketing_sent: 2000, messages_system_sent: 10000 },
-  PRO: { stores_count: 2, staff_count: 10, offers_active_count: 2000, orders_created: 2000, messages_marketing_sent: 10000, messages_system_sent: 50000 },
-  BUSINESS: { stores_count: 10, staff_count: 50, offers_active_count: 10000, orders_created: 10000, messages_marketing_sent: 50000, messages_system_sent: 150000 }
-};
+import { planLimits } from '../services/plan-limits';
 
 export async function billingRoutes(app: FastifyInstance) {
   app.get('/billing/plans', { preHandler: [app.authenticate] }, async () => Object.entries(planLimits).map(([code, limits]) => ({ code, limits })));

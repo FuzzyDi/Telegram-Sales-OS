@@ -21,3 +21,9 @@ International shipping, White-label, Advanced reporting, Marketing+, Extra store
 - PRO: 299k–499k UZS/mo
 - BUSINESS: 699k–1.2m UZS/mo
 - Trial: 14 days (PRO features, START message caps)
+
+
+## Enforcement implemented
+- Store creation checks `stores_count` hard limit.
+- User creation checks `staff_count` hard limit.
+- Order creation checks `orders_created` with `orders_created_grace` then hard-blocks.

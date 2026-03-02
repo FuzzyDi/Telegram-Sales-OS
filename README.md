@@ -16,6 +16,7 @@ Production-oriented SaaS baseline for Uzbekistan market.
   - reports daily/weekly/top-products/customers
   - billing plans/subscription/usage/upgrade/buy-pack
 - Worker queue skeleton with retry-after handling for Telegram 429 style failures.
+- Plan limit enforcement on store/staff/order creation with order grace window (+20 over cap).
 - Admin UI MVP page with login + usage/limits query.
 
 ## Defaults used

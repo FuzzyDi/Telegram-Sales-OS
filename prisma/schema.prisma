@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  PLACED
+  ACCEPTED
+  PICKING
+  NEEDS_CONFIRMATION
+  READY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum DeliveryScope {
+  LOCAL
+  NATIONAL
+  INTERNATIONAL
+}
+
+enum MessagePurpose {
+  SYSTEM
+  MARKETING
+}
+
+model Tenant {
+  id         String   @id @default(cuid())
+  name       String
+  planCode   String   @default("FREE")
+  status     String   @default("ACTIVE")
+  timezone   String   @default("Asia/Tashkent")
+  currency   String   @default("UZS")
+  createdAt  DateTime @default(now())
+  stores     Store[]
+  users      User[]
+  customers  Customer[]
+  orders     Order[]
+}
+
+model Store {
+  id                String   @id @default(cuid())
+  tenantId          String
+  code              String   @unique
+  name              String
+  address           String?
+  timezone          String   @default("Asia/Tashkent")
+  botTokenEncrypted String?
+  botUsername       String?
+  isActive          Boolean  @default(true)
+  tenant            Tenant   @relation(fields: [tenantId], references: [id])
+  deliveryZones     DeliveryZone[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  tenantId     String
+  email        String
+  passwordHash String
+  role         String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, email])
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tgUserId  String?
+  phone     String?
+  name      String?
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+}
+
+model Order {
+  id                  String      @id @default(cuid())
+  tenantId            String
+  storeId             String
+  customerId          String
+  status              OrderStatus @default(PLACED)
+  fulfillmentScope    DeliveryScope
+  itemsSum            Int
+  deliveryFee         Int @default(0)
+  loyaltyRedeemAmount Int @default(0)
+  finalSum            Int
+  createdAt           DateTime @default(now())
+  tenant              Tenant   @relation(fields: [tenantId], references: [id])
+}
+
+model DeliveryZone {
+  id         String  @id @default(cuid())
+  storeId    String
+  name       String
+  feeAmount  Int
+  etaMin     Int
+  etaMax     Int
+  isActive   Boolean @default(true)
+  store      Store   @relation(fields: [storeId], references: [id])
+}
+
+model Payment {
+  id                String   @id @default(cuid())
+  orderId           String
+  provider          String
+  providerPaymentId String
+  status            String
+  amount            Int
+  currency          String @default("UZS")
+  createdAt         DateTime @default(now())
+
+  @@unique([provider, providerPaymentId])
+}
+
+model LoyaltyLedger {
+  id          String   @id @default(cuid())
+  tenantId    String
+  customerId  String
+  storeId     String
+  orderId     String?
+  type        String
+  pointsDelta Int
+  reason      String
+  createdAt   DateTime @default(now())
+}
+
+model UsageCounter {
+  id          String @id @default(cuid())
+  tenantId    String
+  periodYyyymm String
+  metricCode  String
+  value       Int @default(0)
+
+  @@unique([tenantId, periodYyyymm, metricCode])
+}
+
+model MessageLog {
+  id         String         @id @default(cuid())
+  tenantId   String
+  storeId    String
+  customerId String?
+  orderId    String?
+  purpose    MessagePurpose
+  templateCode String
+  createdAt  DateTime @default(now())
+}
+
+model Plan {
+  planCode   String @id
+  name       String
+  features   Json
+  limits     Json
+}
+
+model Subscription {
+  id          String   @id @default(cuid())
+  tenantId    String   @unique
+  planCode    String
+  status      String
+  startAt     DateTime
+  trialEndAt  DateTime?
+}

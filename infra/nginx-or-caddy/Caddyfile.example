@@ -1,0 +1,7 @@
+landing.example.com {
+  reverse_proxy landing-web:4173
+}
+
+api.example.com {
+  reverse_proxy api:3001
+}

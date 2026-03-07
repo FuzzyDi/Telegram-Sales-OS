@@ -1,0 +1,8 @@
+{
+  "name": "@sellgram/merchant-web",
+  "private": true,
+  "scripts": {
+    "dev": "echo dev-not-implemented",
+    "build": "echo build-not-implemented"
+  }
+}

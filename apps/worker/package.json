@@ -1,0 +1,8 @@
+{
+  "name": "@sellgram/worker",
+  "private": true,
+  "scripts": {
+    "dev": "echo dev-not-implemented",
+    "build": "echo build-not-implemented"
+  }
+}

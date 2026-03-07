@@ -1,0 +1,14 @@
+{
+  "name": "@sellgram/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node src/server.js",
+    "build": "echo build-not-configured",
+    "test": "echo no-tests-yet"
+  },
+  "dependencies": {
+    "@sellgram/domain": "workspace:*",
+    "fastify": "^5.0.0"
+  }
+}
